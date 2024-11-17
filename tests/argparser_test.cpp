@@ -6,10 +6,6 @@
 
 using namespace ArgumentParser;
 
-/*
-    Функция принимает в качество аргумента строку, разделяет ее по "пробелу"
-    и возвращает вектор полученных слов
-*/
 std::vector<std::string> SplitString(const std::string& str) {
     std::istringstream iss(str);
 
@@ -111,6 +107,20 @@ TEST(ArgParserTestSuite, MinCountMultiValueTest) {
 }
 
 
+TEST(ArgParserTestSuite, MinCountMultiValueAndDefaultTest) {
+    ArgParser parser("My Parser");
+    std::vector<int> int_values;
+    size_t MinArgsCount = 3;
+    parser.AddIntArgument('p', "param1").MultiValue(MinArgsCount).StoreValues(int_values);
+    parser.AddStringArgument("param2").Default("52");
+
+    ASSERT_TRUE(parser.Parse(SplitString("app --param1=1 --param1=2 --param1=3")));
+    ASSERT_EQ(int_values[0], 1);
+    ASSERT_EQ(int_values[2], 3);
+    ASSERT_EQ(parser.GetStringValue("param2"), "52");
+}
+
+
 TEST(ArgParserTestSuite, FlagTest) {
     ArgParser parser("My Parser");
     parser.AddFlag('f', "flag1");
@@ -122,7 +132,7 @@ TEST(ArgParserTestSuite, FlagTest) {
 
 TEST(ArgParserTestSuite, FlagsTest) {
     ArgParser parser("My Parser");
-    bool flag3 ;
+    bool flag3;
     parser.AddFlag('a', "flag1");
     parser.AddFlag('b', "flag2").Default(true);
     parser.AddFlag('c', "flag3").StoreValue(flag3);
@@ -130,6 +140,23 @@ TEST(ArgParserTestSuite, FlagsTest) {
     ASSERT_TRUE(parser.Parse(SplitString("app -ac")));
     ASSERT_TRUE(parser.GetFlag("flag1"));
     ASSERT_TRUE(parser.GetFlag("flag2"));
+    ASSERT_TRUE(flag3);
+}
+
+
+TEST(ArgParserTestSuite, CombinedFlagsTest) {
+    ArgParser parser("My Parser");
+    bool flag3;
+    parser.AddFlag('a', "flag1");
+    parser.AddFlag('b', "flag2").Default(true);
+    parser.AddFlag('c', "flag3").StoreValue(flag3);
+    parser.AddFlag('e').Default(false);
+
+    ASSERT_TRUE(parser.Parse(SplitString("app -acb")));
+    ASSERT_TRUE(parser.GetFlag("flag1"));
+    ASSERT_TRUE(parser.GetFlag("flag2"));
+    ASSERT_TRUE(parser.GetFlag("b"));
+    ASSERT_FALSE(parser.GetFlag("e"));
     ASSERT_TRUE(flag3);
 }
 
@@ -193,19 +220,26 @@ TEST(ArgParserTestSuite, HelpTest) {
 }
 
 
+TEST(ArgParserTestSuite, SimplyAddHelpTest) {
+    ArgParser parser("My Parser");
+    parser.AddHelp('h', "help");
+    parser.AddIntArgument('-n', "number");
+
+    ASSERT_FALSE(parser.Parse(SplitString("app")));
+    ASSERT_TRUE(parser.Help());
+}
+
+
 TEST(ArgParserTestSuite, HelpStringTest) {
     ArgParser parser("My Parser");
     parser.AddHelp('h', "help", "Some Description about program");
     parser.AddStringArgument('i', "input", "File path for input file").MultiValue(1);
     parser.AddFlag('s', "flag1", "Use some logic").Default(true);
     parser.AddFlag('p', "flag2", "Use some logic");
-    parser.AddIntArgument("numer", "Some Number");
+    parser.AddIntArgument("number", "Some Number");
 
 
     ASSERT_TRUE(parser.Parse(SplitString("app --help")));
-    // Проверка закоментирована намеренно. Ождиается, что результат вызова функции будет приблизительно такой же,
-    // но не с точностью до символа
-
     // ASSERT_EQ(
     //     parser.HelpDescription(),
     //     "My Parser\n"
@@ -218,4 +252,11 @@ TEST(ArgParserTestSuite, HelpStringTest) {
     //     "\n"
     //     "-h, --help Display this help and exit\n"
     // );
+}
+
+
+TEST(ArgParserTestSuite, HelpDescriptionWithoutHelpAddedTest) {
+    ArgParser parser("My Parser");
+
+    ASSERT_EQ(parser.HelpDescription(), "My Parser\n");
 }
