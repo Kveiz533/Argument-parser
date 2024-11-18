@@ -12,10 +12,11 @@ class ArgParser {
     ArgParser(std::string name);
     ~ArgParser();
 
+    void AddArgument(int type, std::string key, std::string value);
     bool Parse(std::vector<std::string> array);
     bool Parse(int argc, char **argv);
 
-    std::vector<bool> CheckType(std::string &arg);
+    int CheckType(std::string &arg);
     bool IsMulti(std::string key);
     bool CombinedFlags(std::string key);
     bool MinCountMultiValue();
@@ -96,6 +97,9 @@ class ArgParser {
         std::vector<std::string> current_key_;
         std::string positional_ = "";
 
+        std::string first_string_help_descr_ = "";
+        std::string last_string_help_descr_ = "";
+
         std::unordered_map<std::string, Node_string*> ref_val_string_;
         std::unordered_map<std::string, Node_int*> ref_val_int_;
         std::unordered_map<std::string, Node_bool*> ref_val_bool_;    
@@ -105,6 +109,7 @@ class ArgParser {
         std::vector<std::string> ref_val_help_;
         bool help_is_initialized_ = false;
         bool help_is_added_ = false;
+        bool wrong_argument_ = false;
 
     };
 

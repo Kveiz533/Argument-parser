@@ -19,18 +19,57 @@ namespace ArgumentParser {
         }
     }
 
-    std::vector<bool> ArgParser::CheckType(std::string &key) {
-        std::vector<bool> res = {false, false, false, false};
-        if (ref_val_string_.find(key) != ref_val_string_.end()) {
-            res[0] = true;
-        } else if (ref_val_int_.find(key) != ref_val_int_.end()) {
-            res[1] = true;
-        } else if (ref_val_bool_.find(key) != ref_val_bool_.end()) {
-            res[2] = true;
-        }  else {
-            res[3] = true;   
+    void ArgParser::AddArgument(int type, std::string key, std::string value) {
+        bool is_multi = IsMulti(key); 
+        switch (type) {
+            case 1: {
+                ref_val_string_[key]->is_initilized = true;
+                if (is_multi) {
+                    ref_val_string_[key]->str_lst_ref->push_back(value);
+                } else {
+                    *ref_val_string_[key]->str_ref = value;
+                }
+                break;
+            }
+            case 2: {
+                ref_val_int_[key]->is_initilized = true;
+                if (is_multi) {
+                    ref_val_int_[key]->num_lst_ref->push_back(std::stoi(value));
+                } else {
+                    *ref_val_int_[key]->num_ref = std::stoi(value);
+                }
+                break;
+            }
+            case 3: {
+                ref_val_bool_[key]->is_initilized = true;
+                if (is_multi) {
+                    ref_val_bool_[key]->flag_lst_ref->push_back(true);
+                } else {
+                    *ref_val_bool_[key]->flag_ref = true;
+                }
+                break;
+            }
+            case 4: {
+                help_is_initialized_ = true;
+                break;
+            }
+            default: {
+                wrong_argument_ = true;
+            }
         }
-        return res;
+    }
+
+    int ArgParser::CheckType(std::string &key) {
+        if (ref_val_string_.find(key) != ref_val_string_.end()) {
+            return 1;
+        } else if (ref_val_int_.find(key) != ref_val_int_.end()) {
+            return 2;
+        } else if (ref_val_bool_.find(key) != ref_val_bool_.end()) {
+            return 3;
+        }  else if (std::find(ref_val_help_.begin(), ref_val_help_.end(), key) != ref_val_help_.end()) {
+            return 4; 
+        }
+        return 5;
     }
 
     bool ArgParser::IsMulti(std::string key) {
@@ -43,27 +82,22 @@ namespace ArgumentParser {
             std::string cur_letter (1, key[i]);
             if (ref_val_bool_.find(cur_letter) != ref_val_bool_.end()) {
                 ref_val_bool_[cur_letter]->is_initilized = true;
-                bool is_multi = IsMulti(cur_letter);
                 done = true;
-                if (is_multi) {
+                if (IsMulti(cur_letter)) {
                     ref_val_bool_[cur_letter]->flag_lst_ref->push_back(true);
                 } else {
                     *ref_val_bool_[cur_letter]->flag_ref = true;
                 }
             }
         }
-
         return done;
     }
 
     bool ArgParser::Parse(std::vector <std::string> array) {
-        std::string arg = "";
-        std::string key = "";
-        std::string value = "";
         for (int i = 1; i < array.size(); i++) {
-            value = "";
-            arg = array[i];
-            key = positional_;
+            std::string arg = array[i];
+            std::string value = arg;
+            std::string key = positional_;
             int pos = 1;
 
             if (arg[0] == '-' && (arg[1] < '0' || arg[1] > '9')) {
@@ -78,7 +112,8 @@ namespace ArgumentParser {
                     }
                 }
 
-                if (ref_val_bool_.find(key) == ref_val_bool_.end() && std::find(ref_val_help_.begin(), ref_val_help_.end(), key) == ref_val_help_.end()) {
+                if (ref_val_bool_.find(key) == ref_val_bool_.end() &&
+                    std::find(ref_val_help_.begin(), ref_val_help_.end(), key) == ref_val_help_.end()) {
                     if (std::find(arg.begin(), arg.end(), '=') != arg.end()) {
                         value = arg.substr(arg.find('=') + 1, arg.size());
                     } else {
@@ -87,45 +122,9 @@ namespace ArgumentParser {
                     }
                 }
             }
-            
-            if (value == "") {
-                value = arg;
-            }
-
-            std::vector<bool> flags = CheckType(key);
-            bool is_multi = IsMulti(key);
-            bool is_str = flags[0];
-            bool is_num = flags[1];
-            bool is_flag = flags[2];
-            bool is_help = flags[3];
-                
-            if (is_str) {
-                ref_val_string_[key]->is_initilized = true;
-                if (is_multi) {
-                    ref_val_string_[key]->str_lst_ref->push_back(value);
-                } else {
-                    *ref_val_string_[key]->str_ref = value;
-                }
-            } else if (is_num) {
-                ref_val_int_[key]->is_initilized = true;
-                    if (is_multi) {
-                    ref_val_int_[key]->num_lst_ref->push_back(std::stoi(value));
-                } else {
-                    *ref_val_int_[key]->num_ref = std::stoi(value);
-                }
-            } else if (is_flag) {
-                ref_val_bool_[key]->is_initilized = true;
-                if (is_multi) {
-                    ref_val_bool_[key]->flag_lst_ref->push_back(true);
-                } else {
-                    *ref_val_bool_[key]->flag_ref = true;
-                }
-            } else {
-                help_is_initialized_ = true;
-            }
-
+            AddArgument(CheckType(key), key, value);
         }
-        return (ArgParser::MinCountMultiValue() || help_is_initialized_);
+        return (ArgParser::MinCountMultiValue() || help_is_initialized_) && !wrong_argument_;
     }
 
     bool ArgParser::Parse(int argc, char **argv) {
@@ -267,13 +266,17 @@ namespace ArgumentParser {
         if (short_name != '\0') {
             std::string cur_str(1, short_name);
             ref_val_help_.push_back(cur_str);
+            last_string_help_descr_ += "-" + cur_str + ", ";
         }
         if (long_name != "") {
             ref_val_help_.push_back(long_name);
+            last_string_help_descr_ += "--" + long_name;
         } 
         if (description != "") {
             ref_val_help_.push_back(description);
+            first_string_help_descr_ += description + "\n";
         }
+        last_string_help_descr_ += " Display this help and exit\n";
         help_is_added_ = true;
         return *this;
     }
@@ -332,18 +335,13 @@ namespace ArgumentParser {
         if (!help_is_added_) {
             return res;
         }
-        
-        bool has_description = false;
-        if (ref_val_help_.size() == 3 || (ref_val_help_.size() == 2 && ref_val_help_[0].size() != 1)) {
-            has_description = true;
-            res += ref_val_help_[ref_val_help_.size() - 1] + "\n" + "\n";
-        }
+        res += first_string_help_descr_ + "\n";
 
         for (int i = 0; i < help_array_.size(); ++i) {
             if (help_array_[i].short_name != "") {
                 res += "-" + help_array_[i].short_name + ",  ";
             } else {
-                res += "    ";
+                res += "     ";
             }
             res += "--" + help_array_[i].long_name + help_array_[i].type + ",  " + help_array_[i].description;
             if (IsMulti(help_array_[i].long_name)) {
@@ -355,21 +353,7 @@ namespace ArgumentParser {
             res += "\n";
         }
 
-        res += "\n";
-
-        if (ref_val_help_.size() == 3) {
-            res += '-' + ref_val_help_[0] + ", --" + ref_val_help_[1];
-        } else if (ref_val_help_.size() == 1) {
-            res += '-' + ref_val_help_[0];
-        } else {
-            if (has_description) {
-                res += "--" + ref_val_help_[0];
-            } else {
-                res += '-' + ref_val_help_[0] + ", --" + ref_val_help_[1];
-            }
-        }
-
-        res += " Display this help and exit\n";
+        res += "\n" + last_string_help_descr_;
         return res;
     }
 

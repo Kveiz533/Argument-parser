@@ -29,6 +29,35 @@ TEST(ArgParserTestSuite, StringTest) {
 }
 
 
+TEST(ArgParserTestSuite, WrongArgumentNameTest) {
+    ArgParser parser("My Parser");
+    parser.AddStringArgument("param1");
+
+    ASSERT_FALSE(parser.Parse(SplitString("app --param=value1")));
+}
+
+
+TEST(ArgParserTestSuite, WrongArgumentNameAndCorrectArgumentTest) {
+    ArgParser parser("My Parser");
+    parser.AddStringArgument("param1");
+    parser.AddStringArgument("param2");
+
+    ASSERT_FALSE(parser.Parse(SplitString("app --param=value1 --param2=value2")));
+    ASSERT_EQ(parser.GetStringValue("param2"), "value2");
+}
+
+
+TEST(ArgParserTestSuite, WrongArgumentNameAndDefaultArgumentTest) {
+    ArgParser parser("My Parser");
+    parser.AddStringArgument("param1").Default("52");
+    parser.AddStringArgument("param2");
+
+    ASSERT_FALSE(parser.Parse(SplitString("app --param=value1 --param2=value2")));
+    ASSERT_EQ(parser.GetStringValue("param2"), "value2");
+    ASSERT_EQ(parser.GetStringValue("param1"), "52");
+}
+
+
 TEST(ArgParserTestSuite, ShortNameTest) {
     ArgParser parser("My Parser");
     parser.AddStringArgument('p', "param1");
@@ -73,6 +102,36 @@ TEST(ArgParserTestSuite, MultiStringTest) {
 
     ASSERT_TRUE(parser.Parse(SplitString("app --param1=value1 --param2=value2")));
     ASSERT_EQ(parser.GetStringValue("param2"), "value2");
+}
+
+
+TEST(ArgParserTestSuite, MultiFlagTest) {
+    ArgParser parser("My Parser");
+    std::vector<bool> values;
+    parser.AddFlag('p', "param1").MultiValue().StoreValues(values);
+
+    ASSERT_TRUE(parser.Parse(SplitString("app -p --param1 -p")));
+    ASSERT_EQ(values[0], true);
+    ASSERT_EQ(values[1], true);
+    ASSERT_EQ(values[2], true);
+    ASSERT_EQ(values.size(), 3);
+}
+
+
+TEST(ArgParserTestSuite, MixedNamedAndMultiValueArgumentsTest) {
+    ArgParser parser("My Parser");
+    std::string fname;
+    std::vector<std::string> actions;
+    std::vector<std::string> params;
+    parser.AddStringArgument("file").StoreValue(fname);
+    parser.AddStringArgument("actions").MultiValue().StoreValues(actions);
+    parser.AddStringArgument("params").MultiValue().Positional().StoreValues(params);
+
+    ASSERT_TRUE(parser.Parse(SplitString("app --file=report.txt --actions=read write execute")));
+    ASSERT_EQ(fname, "report.txt");
+    ASSERT_EQ(actions.size(), 1);
+    ASSERT_EQ(params[0], "write");
+    ASSERT_EQ(params[1], "execute");
 }
 
 
@@ -223,7 +282,7 @@ TEST(ArgParserTestSuite, HelpTest) {
 TEST(ArgParserTestSuite, SimplyAddHelpTest) {
     ArgParser parser("My Parser");
     parser.AddHelp('h', "help");
-    parser.AddIntArgument('-n', "number");
+    parser.AddIntArgument('n', "number");
 
     ASSERT_FALSE(parser.Parse(SplitString("app")));
     ASSERT_TRUE(parser.Help());
