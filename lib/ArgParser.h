@@ -55,7 +55,7 @@ class ArgParser {
         const char KNullShorName_ = '\0';
         const int KSearchNotInVector_ = -1;
 
-        std::string current_key_;
+        std::string current_key_ = "";
         std::string positional_ = "";
         std::unordered_map<std::string, Argument*> ref_arguments_;
 
