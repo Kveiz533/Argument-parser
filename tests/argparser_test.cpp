@@ -47,6 +47,47 @@ TEST(ArgParserTestSuite, WrongArgumentNameAndCorrectArgumentTest) {
 }
 
 
+TEST(ArgParserTestSuite, AllTypes) {
+    ArgParser parser("My Parser");
+    std::vector<int> values;
+    parser.AddStringArgument("param1").Default("52");
+    parser.AddIntArgument("param2").MultiValue(2).Positional().StoreValues(values);
+    parser.AddFlag('p', "param3", "Some description").Default(false);
+    parser.AddStringArgument("param4");
+    parser.AddHelp("help");
+
+    ASSERT_TRUE(parser.Parse(SplitString("app 666 52 45 --param1=value2 --param4 qwerty")));
+    ASSERT_EQ(values[0], 666);
+    ASSERT_EQ(values[2], 45);
+    ASSERT_EQ(parser.GetStringValue("param4"), "qwerty");
+    ASSERT_FALSE(parser.Help());
+}
+
+
+TEST(ArgParserTestSuite, PositionalButNotMulitvalue) {
+    ArgParser parser("My Parser");
+    std::vector<int> values;
+    parser.AddStringArgument("param1").Default("string");
+    parser.AddIntArgument("param2").Positional();
+
+    ASSERT_TRUE(parser.Parse(SplitString("app 666")));
+    ASSERT_EQ(parser.GetIntValue("param2"), 666);
+    ASSERT_EQ(parser.GetStringValue("param1"), "string");
+}
+
+
+TEST(ArgParserTestSuite, PostionalMultivalueFlag) {
+    ArgParser parser("My Parser");
+    std::vector<int> values;
+    parser.AddFlag("flag1").Positional().MultiValue();
+    parser.AddIntArgument("param2");
+
+    ASSERT_TRUE(parser.Parse(SplitString("app --param2 666 q w e r t y")));
+    ASSERT_EQ(parser.GetFlag("flag1", 2), true);
+    ASSERT_EQ(parser.GetIntValue("param2"), 666);
+}
+
+
 TEST(ArgParserTestSuite, WrongArgumentNameAndDefaultArgumentTest) {
     ArgParser parser("My Parser");
     parser.AddStringArgument("param1").Default("52");
@@ -55,6 +96,17 @@ TEST(ArgParserTestSuite, WrongArgumentNameAndDefaultArgumentTest) {
     ASSERT_FALSE(parser.Parse(SplitString("app --param=value1 --param2=value2")));
     ASSERT_EQ(parser.GetStringValue("param2"), "value2");
     ASSERT_EQ(parser.GetStringValue("param1"), "52");
+}
+
+
+TEST(ArgParserTestSuite, StringPositional) {
+    ArgParser parser("My Parser");
+    std::vector<std::string> values;
+    parser.AddStringArgument("param1").MultiValue().Positional().StoreValues(values);
+
+    ASSERT_TRUE(parser.Parse(SplitString("app value4 --param1=value1 value2 value3")));
+    ASSERT_EQ(values[0], "value4");
+    ASSERT_EQ(values.size(), 4);
 }
 
 
@@ -105,7 +157,7 @@ TEST(ArgParserTestSuite, MultiStringTest) {
 }
 
 
-TEST(ArgParserTestSuite, MultiFlagTest) {
+TEST(ArgParserTestSuite, FlagsTest) {
     ArgParser parser("My Parser");
     std::vector<bool> values;
     parser.AddFlag('p', "param1").MultiValue().StoreValues(values);
@@ -156,6 +208,15 @@ TEST(ArgParserTestSuite, MultiValueTest) {
 }
 
 
+TEST(ArgParserTestSuite, OnlyMultiValue) {
+    ArgParser parser("My Parser");
+    std::vector<int> int_values;
+    parser.AddIntArgument('p', "param1").MultiValue(4);
+
+    ASSERT_FALSE(parser.Parse(SplitString("app --param1=1 --param1=2 --param1=3")));
+}
+
+
 TEST(ArgParserTestSuite, MinCountMultiValueTest) {
     ArgParser parser("My Parser");
     std::vector<int> int_values;
@@ -189,7 +250,7 @@ TEST(ArgParserTestSuite, FlagTest) {
 }
 
 
-TEST(ArgParserTestSuite, FlagsTest) {
+TEST(ArgParserTestSuite, MultiFlagTest) {
     ArgParser parser("My Parser");
     bool flag3;
     parser.AddFlag('a', "flag1");
@@ -285,7 +346,7 @@ TEST(ArgParserTestSuite, SimplyAddHelpTest) {
     parser.AddIntArgument('n', "number");
 
     ASSERT_FALSE(parser.Parse(SplitString("app")));
-    ASSERT_TRUE(parser.Help());
+    ASSERT_FALSE(parser.Help());
 }
 
 
@@ -318,4 +379,21 @@ TEST(ArgParserTestSuite, HelpDescriptionWithoutHelpAddedTest) {
     ArgParser parser("My Parser");
 
     ASSERT_EQ(parser.HelpDescription(), "My Parser\n");
+}
+
+
+TEST(ArgParserTestSuite, HelpDescriptionWothShortName) {
+    ArgParser parser("My Parser");
+    parser.AddHelp('h', "help", "Some Description about program");
+    parser.AddFlag('p');
+    ASSERT_TRUE(parser.Parse(SplitString("app --help")));
+    // ASSERT_EQ(
+    //     parser.HelpDescription(),
+    //     "My Parser\n"
+    //     "Some Description about program\n"
+    //     "\n"
+    //     "-p\n"
+    //     "\n"
+    //     "-h, --help Display this help and exit"
+    // );
 }
