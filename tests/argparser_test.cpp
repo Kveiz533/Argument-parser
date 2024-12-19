@@ -270,7 +270,7 @@ TEST(ArgParserTestSuite, CombinedFlagsTest) {
     parser.AddFlag('a', "flag1");
     parser.AddFlag('b', "flag2").Default(true);
     parser.AddFlag('c', "flag3").StoreValue(flag3);
-    parser.AddFlag('e').Default(false);
+    parser.AddFlag('e', "flag4").Default(false);
 
     ASSERT_TRUE(parser.Parse(SplitString("app -acb")));
     ASSERT_TRUE(parser.GetFlag("flag1"));
@@ -385,7 +385,7 @@ TEST(ArgParserTestSuite, HelpDescriptionWithoutHelpAddedTest) {
 TEST(ArgParserTestSuite, HelpDescriptionWothShortName) {
     ArgParser parser("My Parser");
     parser.AddHelp('h', "help", "Some Description about program");
-    parser.AddFlag('p');
+    parser.AddFlag('p', "flag1");
     ASSERT_TRUE(parser.Parse(SplitString("app --help")));
     // ASSERT_EQ(
     //     parser.HelpDescription(),

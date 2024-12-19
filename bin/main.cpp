@@ -1,5 +1,6 @@
 #include <functional>
 #include <lib/ArgParser.h>
+#include <lib/Arguments.h>
 
 #include <iostream>
 #include <numeric>
