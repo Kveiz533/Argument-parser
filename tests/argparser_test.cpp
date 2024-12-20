@@ -172,16 +172,16 @@ TEST(ArgParserTestSuite, FlagsTest) {
 
 TEST(ArgParserTestSuite, MixedNamedAndMultiValueArgumentsTest) {
     ArgParser parser("My Parser");
-    std::string fname;
-    std::vector<std::string> actions;
+    std::string param1;
+    std::vector<std::string> param2;
     std::vector<std::string> params;
-    parser.AddStringArgument("file").StoreValue(fname);
-    parser.AddStringArgument("actions").MultiValue().StoreValues(actions);
+    parser.AddStringArgument("param1").StoreValue(param1);
+    parser.AddStringArgument("param2").MultiValue().StoreValues(param2);
     parser.AddStringArgument("params").MultiValue().Positional().StoreValues(params);
 
-    ASSERT_TRUE(parser.Parse(SplitString("app --file=report.txt --actions=read write execute")));
-    ASSERT_EQ(fname, "report.txt");
-    ASSERT_EQ(actions.size(), 1);
+    ASSERT_TRUE(parser.Parse(SplitString("app --param1=report.txt --param2=read write execute")));
+    ASSERT_EQ(param1, "report.txt");
+    ASSERT_EQ(param2.size(), 1);
     ASSERT_EQ(params[0], "write");
     ASSERT_EQ(params[1], "execute");
 }
@@ -387,13 +387,13 @@ TEST(ArgParserTestSuite, HelpDescriptionWothShortName) {
     parser.AddHelp('h', "help", "Some Description about program");
     parser.AddFlag('p', "flag1");
     ASSERT_TRUE(parser.Parse(SplitString("app --help")));
-    // ASSERT_EQ(
-    //     parser.HelpDescription(),
-    //     "My Parser\n"
-    //     "Some Description about program\n"
-    //     "\n"
-    //     "-p\n"
-    //     "\n"
-    //     "-h, --help Display this help and exit"
-    // );
+//     ASSERT_EQ(
+//         parser.HelpDescription(),
+//         "My Parser\n"
+//         "Some Description about program\n"
+//         "\n"
+//         "-p, flag1\n"
+//         "\n"
+//         "-h, --help Display this help and exit"
+//     );
 }
